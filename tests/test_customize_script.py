@@ -375,10 +375,15 @@ _URL_OPTION = ("--repository-url", "https://github.com/acme/acme-my-plugin")
     [
         (_PYPROJECT_OPTIONS, False, "ERROR: .releaserc.yaml still releases to the template repository."),
         (_PYPROJECT_OPTIONS + _URL_OPTION, False, None),
+        (
+            _PYPROJECT_OPTIONS + ("--repository-url", "https://github.com/mloda-ai/mloda-plugin-template-acme"),
+            False,
+            None,
+        ),
         (_PYPROJECT_OPTIONS, True, None),
         (_URL_OPTION, False, "ERROR: pyproject.toml still contains template placeholder strings."),
     ],
-    ids=["template-url", "own-url", "no-releaserc", "pyproject-placeholders"],
+    ids=["template-url", "own-url", "own-url-with-template-prefix", "no-releaserc", "pyproject-placeholders"],
 )
 def test_placeholders_check(tmp_path: Path, options: tuple[str, ...], drop_releaserc: bool, error: str | None) -> None:
     """The placeholders env flags template values left in pyproject.toml or .releaserc.yaml, one at a time."""
