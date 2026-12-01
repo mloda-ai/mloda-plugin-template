@@ -42,6 +42,16 @@ def test_package_discovery_excludes_all_test_packages() -> None:
         assert any(fnmatchcase(package, pattern) for pattern in find["exclude"]), package
 
 
+def test_exclude_newer_package_pins_are_not_bare_dates() -> None:
+    # CI runs in UTC, so only this test catches a bare-date pin that breaks `uv sync --locked` elsewhere.
+    pins = _load_pyproject()["tool"]["uv"]["exclude-newer-package"]
+    assert pins, "no exclude-newer-package pins found; this test would pass vacuously"
+    for package, value in pins.items():
+        assert not (isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value)), (
+            f"{package} = {value!r}: uv reads a bare date in local time; use YYYY-MM-DDT00:00:00Z"
+        )
+
+
 def test_supported_pythons_match_ci_and_mloda() -> None:
     # A Python we allow but mloda rejects fails the install with an error that blames mloda; test.yml covers our range.
     # mypy is pinned to the requires-python floor so a local run on a newer Python still catches floor-only typing errors.
