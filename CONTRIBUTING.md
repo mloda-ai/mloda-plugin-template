@@ -2,7 +2,7 @@
 
 Thanks for considering a contribution to the **template** repo itself. This document is for people who want to improve the scaffold (CI workflows, examples, dev tooling, docs) that downstream plugin authors will inherit.
 
-> **If you arrived here after clicking "Use this template" on GitHub:** this file does not apply to your new plugin repo. Follow the README's [Use this template](README.md#use-this-template) section, which includes a step that removes this file along with the other template-only community files.
+> **If you arrived here after clicking "Use this template" on GitHub:** this file does not apply to your new plugin repo. Follow the README's [Use this template](README.md#use-this-template) section; `bin/customize.sh` removes this file along with the other template-only files.
 
 By participating in this project, you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -56,6 +56,7 @@ All of these must pass before a PR is mergeable. A separate `tox -e security` en
 - **Tests**: every new feature or bug fix must come with tests; follow the patterns in `tests/` and `placeholder/.../tests/`.
 - **Commits**: use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`, `style:`, `ci:`, `build:`, `perf:`). semantic-release uses standard rules: `feat:` triggers a minor bump, all others trigger a patch (see `.releaserc.yaml`).
 - **No `Co-Authored-By` lines or other AI agent mentions** in commit messages or PR descriptions.
+- **Template-only docs**: wrap Markdown that only applies to this template repo in `template-only:start` / `template-only:end` HTML comment lines (see `README.md`); `bin/customize.sh` strips those blocks from scaffolded plugins. A template-only file goes in its removal list instead.
 
 ## Pull Request Workflow
 

@@ -1,7 +1,6 @@
 """The installed package must expose its plugins to mloda via entry points, with no manual import.
 
-Rename-safe: these assertions never name the ``placeholder`` package, so they keep passing after
-``bin/customize.sh`` renames it (exercised end-to-end by scaffold-test.yml).
+Rename-safe: these assertions never name the package, so they hold under any package name.
 """
 
 import importlib.metadata

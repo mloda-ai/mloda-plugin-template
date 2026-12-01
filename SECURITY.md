@@ -1,8 +1,9 @@
 # Security Policy
+<!-- template-only:start -->
 
 > **Template note:** This file ships with the plugin template. If you create a
-> plugin from it, update the contact below to your own private channel (and
-> keep or remove this note as you see fit).
+> plugin from it, update the contact below to your own private channel.
+<!-- template-only:end -->
 
 ## Supported Versions
 
@@ -27,7 +28,7 @@ Instead, use one of these private channels:
    tab of this repository and click **Report a vulnerability**. This keeps the
    report, discussion, and coordinated disclosure in one place.
 2. **Email**: for plugins in the mloda organization, write to
-   **security@mloda.ai**. If you forked this template, use your own address.
+   **security@mloda.ai**.
 
 Please include as much of the following as you can:
 

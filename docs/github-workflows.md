@@ -1,6 +1,6 @@
 # GitHub Workflows
 
-This project uses four GitHub Actions workflows to automate testing, scaffold validation, releases, and publishing to PyPI.
+This project uses GitHub Actions workflows to automate testing, releases, and publishing to PyPI.
 
 Dependency CVE scanning is left to GitHub's native Dependabot security alerts (enable them under **Settings > Code security**), with `tox -e security` (`pip-audit`) available for on-demand local scans. Pulling later template changes into a scaffolded repo is a deliberate, manual step (fetch the template remote and cherry-pick), not an automated job; see [pulling-template-updates.md](pulling-template-updates.md) for the commands and the two conflicts you should expect.
 
@@ -15,6 +15,7 @@ Dependency CVE scanning is left to GitHub's native Dependabot security alerts (e
 **Purpose:** Runs the full test suite using tox across multiple Python versions (3.11, 3.12, 3.13, 3.14). This includes pytest, ruff linting, mypy type checking, and bandit security analysis.
 
 **Requirements:** None. This workflow uses only public GitHub Actions and requires no secrets.
+<!-- template-only:start -->
 
 ## Scaffold Rename Workflow
 
@@ -25,9 +26,10 @@ Dependency CVE scanning is left to GitHub's native Dependabot security alerts (e
 - Pull request to `main`
 - Manual dispatch
 
-**Purpose:** Copies the template to a scratch directory, runs `bin/customize.sh` against the copy, and runs tox on the renamed scaffold. This proves the customize step still produces a green plugin end to end. It emits a per-PR check named `scaffold`. On the template repository only, a `customize-windows` job also runs `tests/test_customize_script.py` on `windows-latest` with Git for Windows defaults (`core.autocrlf=true`).
+**Purpose:** Copies the template to a scratch directory, runs `bin/customize.sh` against the copy, checks that no template-only references are left, and runs tox on the renamed scaffold. This proves the customize step still produces a green plugin end to end. It emits a per-PR check named `scaffold`. A `customize-windows` job also runs `tests/test_customize_script.py` on `windows-latest` with Git for Windows defaults (`core.autocrlf=true`).
 
 **Requirements:** None. Uses only public GitHub Actions and requires no secrets.
+<!-- template-only:end -->
 
 ## Release Workflow
 
@@ -45,7 +47,7 @@ Dependency CVE scanning is left to GitHub's native Dependabot security alerts (e
 6. Installs the wheel TestPyPI serves, imports the package and loads its mloda entry points (smoke test)
 7. Attaches the smoke-tested files to the GitHub release
 
-It does not publish to PyPI; the Publish to PyPI workflow below does that. Neither workflow names the package: they read it from the built wheel, so they keep working after `bin/customize.sh` renames it.
+It does not publish to PyPI; the Publish to PyPI workflow below does that. Neither workflow names the package: they read it from the built wheel, so they keep working under any package name.
 
 **Requirements:**
 - `SEMANTIC_RELEASE_TOKEN` - GitHub Personal Access Token with `repo` write permissions

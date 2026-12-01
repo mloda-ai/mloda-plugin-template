@@ -24,7 +24,7 @@ classifiers = [
 ]
 
 # mloda discovers installed plugins through these entry points: each resolves to a
-# manifest list of concrete classes. customize.sh rewrites the dotted paths on rename.
+# manifest list of concrete classes.
 [project.entry-points."mloda.feature_groups"]
 placeholder = "placeholder.feature_groups.manifest:FEATURE_GROUPS"
 

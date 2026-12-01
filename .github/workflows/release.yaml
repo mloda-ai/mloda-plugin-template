@@ -98,8 +98,7 @@ jobs:
       - name: Build wheel and sdist
         run: uv build
 
-      # The package names are read from the wheel, so this file never names the package and stays correct after
-      # bin/customize.sh renames it.
+      # The package names are read from the wheel, so this file never names the package and holds under any name.
       - name: Check the wheel and read the package names from it
         id: names
         run: |

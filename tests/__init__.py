@@ -1,1 +1,1 @@
-"""Root-level tests for mloda plugin template."""
+"""Root-level tests for the plugin package."""

@@ -12,7 +12,7 @@ The release workflow is the only one that needs a secret. It lives under **Setti
 | --- | --- | --- |
 | `SEMANTIC_RELEASE_TOKEN` | `release.yaml` (`github_release` job) | A Personal Access Token with `repo` write so semantic-release can tag the release and push the version-bump commit back to `main`. The default `GITHUB_TOKEN` cannot push to a protected branch, which is why a PAT is required. |
 
-See [github-workflows.md](github-workflows.md#setting-up-secrets) for the step-by-step on creating the token. The test and scaffold workflows (`test.yml`, `scaffold-test.yml`) run on the default `GITHUB_TOKEN` and need no secrets.
+See [github-workflows.md](github-workflows.md#setting-up-secrets) for the step-by-step on creating the token. The other workflows need no secrets.
 
 ## Environments and Trusted Publishing
 
@@ -56,10 +56,12 @@ The test workflow (`test.yml`) declares a job called `test` with a matrix over P
 - `test (3.14)`
 
 If you drop a Python version from the matrix in `test.yml`, also drop it from the required checks; otherwise PRs will block forever waiting for a check that never runs. Conversely, if you add a version to the matrix, add its `test (X.Y)` check here too, or new legs run without gating merges. The placeholder check rides on the `3.11` leg via an `if:` guard in `test.yml`; if you change which Python version runs that step, update the guard to match.
+<!-- template-only:start -->
 
 The scaffold-rename workflow (`scaffold-test.yml`) also runs on every PR to `main` and emits a `scaffold` check. Add it too if you want the customize-step validation to gate merges:
 
 - `scaffold`
+<!-- template-only:end -->
 
 ## Dependabot reviewer
 
