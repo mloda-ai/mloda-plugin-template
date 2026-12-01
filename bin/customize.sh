@@ -138,13 +138,10 @@ sed_inplace() {
   rm -f "${file}.bak"
 }
 
-# Make a user-supplied value safe to paste into a sed replacement.
-# Three characters need escaping there: the backslash (starts an escape), '&'
-# (expands to the whole matched line), and '|' (the delimiter every
-# value-bearing substitution below uses). Without this, --author "Ben & Jerry"
-# silently inlines the old line, and "A|B" aborts sed mid-run.
+# Escape a value for a double-quoted TOML/YAML string (they share the '\' escape),
+# then for a sed replacement: '&' expands to the matched line, '|' is the delimiter.
 escape_replacement() {
-  printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+  printf '%s' "$1" | sed -e 's/[\\"]/\\&/g' -e 's/[\\&|]/\\&/g'
 }
 
 echo "==> Renaming placeholder/ to ${PACKAGE}/"

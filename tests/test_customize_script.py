@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import configparser
+import json
 import keyword
 import shlex
 import shutil
@@ -82,6 +83,11 @@ def _line_starting_with(path: Path, prefix: str) -> str:
     matches = [line.rstrip() for line in path.read_text(encoding="utf-8").splitlines() if line.startswith(prefix)]
     assert len(matches) == 1, f"expected exactly one {prefix!r} line in {path.name}, got {matches}"
     return matches[0]
+
+
+def _project_table(root: Path) -> dict[str, Any]:
+    project: dict[str, Any] = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    return project
 
 
 def _read_template() -> str:
@@ -330,59 +336,78 @@ def test_second_positional_argument_is_rejected(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "author",
-    ["Ben & Jerry", "A|B", r"Back\slash", "Ampersand & pipe | together"],
-    ids=["ampersand", "pipe", "backslash", "both"],
+    [
+        "Ben & Jerry",
+        "A|B",
+        r"Back\slash",
+        "Ampersand & pipe | together",
+        'The "Ace" Team',
+        r'Say "hi" \ there',
+        "Ends with \\",
+    ],
+    ids=["ampersand", "pipe", "backslash", "both", "quote", "quote-and-backslash", "trailing-backslash"],
 )
-def test_author_survives_sed_metacharacters(tmp_path: Path, author: str) -> None:
-    """A value containing sed replacement metacharacters lands literally."""
+def test_author_survives_special_characters(tmp_path: Path, author: str) -> None:
+    """pyproject.toml still parses, and the author reads back exactly as given."""
     root = _make_scaffold(tmp_path)
 
     result = _run_customize(root, "acme", "--author", author, "--email", "you@example.com")
 
     assert result.returncode == 0, result.stdout + result.stderr
-    authors = _line_starting_with(root / "pyproject.toml", "authors = ")
-    assert authors == f'authors = [{{ name = "{author}", email = "you@example.com" }}]'
+    assert _project_table(root)["authors"] == [{"name": author, "email": "you@example.com"}]
 
 
-def test_email_survives_sed_metacharacters(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "email",
+    ["a&b|c@example.com", '"a b"@example.com', r"a\b@example.com"],
+    ids=["sed-metacharacters", "quote", "backslash"],
+)
+def test_email_survives_special_characters(tmp_path: Path, email: str) -> None:
     """--email goes through the same replacement and needs the same escaping."""
     root = _make_scaffold(tmp_path)
 
-    result = _run_customize(root, "acme", "--email", "a&b|c@example.com")
+    result = _run_customize(root, "acme", "--email", email)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    authors = _line_starting_with(root / "pyproject.toml", "authors = ")
-    assert 'email = "a&b|c@example.com"' in authors
+    assert _project_table(root)["authors"] == [{"name": "Your Name placeholder", "email": email}]
 
 
 @pytest.mark.parametrize(
     "description",
-    ["Reads A & B", "Reads A|B", r"Escapes \n literally"],
-    ids=["ampersand", "pipe", "backslash"],
+    ["Reads A & B", "Reads A|B", r"Escapes \n literally", 'The "best" plugin'],
+    ids=["ampersand", "pipe", "backslash", "quote"],
 )
-def test_description_survives_sed_metacharacters(tmp_path: Path, description: str) -> None:
-    """--description no longer rejects '|', and neither character is expanded."""
+def test_description_survives_special_characters(tmp_path: Path, description: str) -> None:
+    """pyproject.toml still parses, and the description reads back exactly as given."""
     root = _make_scaffold(tmp_path)
 
     result = _run_customize(root, "acme", "--description", description)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert _line_starting_with(root / "pyproject.toml", "description = ") == f'description = "{description}"'
+    assert _project_table(root)["description"] == description
 
 
 @pytest.mark.parametrize(
     "url",
-    ["https://example.com/repo?a=1&b=2", "https://example.com/a|b"],
-    ids=["ampersand", "pipe"],
+    [
+        "https://example.com/repo?a=1&b=2",
+        "https://example.com/a|b",
+        'https://example.com/a"b',
+        r"https://example.com/a\b",
+        "https://example.com/a\\",
+    ],
+    ids=["ampersand", "pipe", "quote", "backslash", "trailing-backslash"],
 )
-def test_repository_url_survives_sed_metacharacters(tmp_path: Path, url: str) -> None:
-    """--repository-url lands literally in .releaserc.yaml."""
+def test_repository_url_survives_special_characters(tmp_path: Path, url: str) -> None:
+    """--repository-url reads back exactly as given from .releaserc.yaml."""
     root = _make_scaffold(tmp_path)
 
     result = _run_customize(root, "acme", "--repository-url", url)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert _line_starting_with(root / ".releaserc.yaml", "repositoryUrl: ") == f'repositoryUrl: "{url}"'
+    line = _line_starting_with(root / ".releaserc.yaml", "repositoryUrl: ")
+    # A YAML double-quoted scalar escaping only '\' and '"' is also a JSON string; no YAML parser is a direct dependency.
+    assert json.loads(line.removeprefix("repositoryUrl: ")) == url
 
 
 def _run_placeholders_check(root: Path) -> subprocess.CompletedProcess[str]:
@@ -431,11 +456,6 @@ def test_placeholders_check(tmp_path: Path, options: tuple[str, ...], drop_relea
     assert [line for line in output.splitlines() if line.startswith("ERROR:")] == ([error] if error else [])
 
 
-def _project_table(root: Path) -> dict[str, Any]:
-    project: dict[str, Any] = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    return project
-
-
 def test_keywords_are_enabled_only_in_the_scaffold(tmp_path: Path) -> None:
     """The template has no keywords; a scaffold gets them."""
     root = _make_scaffold(tmp_path)
@@ -450,17 +470,6 @@ def test_keywords_are_enabled_only_in_the_scaffold(tmp_path: Path) -> None:
     assert after["classifiers"] == before["classifiers"]
     assert "Operating System :: OS Independent" in after["classifiers"]
     assert not any(c.startswith("License ::") for c in after["classifiers"])
-
-
-def test_sed_metacharacters_do_not_abort_after_the_rename(tmp_path: Path) -> None:
-    """A '|' used to break the sed expression itself, after placeholder/ was gone."""
-    root = _make_scaffold(tmp_path)
-
-    result = _run_customize(root, "acme", "--author", "A|B", "--description", "X|Y")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert (root / "acme").is_dir()
-    assert not (root / "placeholder").exists()
 
 
 def test_issue_template_paths_are_repointed(tmp_path: Path) -> None:
