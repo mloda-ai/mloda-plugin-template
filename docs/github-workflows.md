@@ -25,7 +25,7 @@ Dependency CVE scanning is left to GitHub's native Dependabot security alerts (e
 - Pull request to `main`
 - Manual dispatch
 
-**Purpose:** Copies the template to a scratch directory, runs `bin/customize.sh` against the copy, and runs tox on the renamed scaffold. This proves the customize step still produces a green plugin end to end. It emits a per-PR check named `scaffold`.
+**Purpose:** Copies the template to a scratch directory, runs `bin/customize.sh` against the copy, and runs tox on the renamed scaffold. This proves the customize step still produces a green plugin end to end. It emits a per-PR check named `scaffold`. On the template repository only, a `customize-windows` job also runs `tests/test_customize_script.py` on `windows-latest` with Git for Windows defaults (`core.autocrlf=true`).
 
 **Requirements:** None. Uses only public GitHub Actions and requires no secrets.
 
