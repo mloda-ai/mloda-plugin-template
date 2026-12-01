@@ -91,6 +91,20 @@ apply that commit by hand instead:
 git cherry-pick --abort
 ```
 
+### Changes to the release workflows
+
+The release workflows read the package name from the built wheel, so a
+template change to `.github/workflows/release.yaml` or `publish-pypi.yaml`
+applies as is. The commit that moved publishing to Trusted Publishing
+(TestPyPI from `release.yaml`, then PyPI from the manual `publish-pypi.yaml`)
+also needs repository and index settings that a cherry-pick cannot bring:
+create the `testpypi` and `pypi` environments and register both Trusted
+Publishers *before* the next release, as described in
+[github-workflows.md](github-workflows.md#trusted-publishing-pypi-and-testpypi).
+Otherwise the release is tagged but the TestPyPI upload fails. If you had
+edited `release.yaml` yourself, the cherry-pick conflicts in the old `publish`
+job: take the template's version and reapply your edits on top.
+
 ## Confirm before moving on
 
 ```bash

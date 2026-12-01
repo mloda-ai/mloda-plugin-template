@@ -1,6 +1,6 @@
 # GitHub Workflows
 
-This project uses three GitHub Actions workflows to automate testing, scaffold validation, and releases.
+This project uses four GitHub Actions workflows to automate testing, scaffold validation, releases, and publishing to PyPI.
 
 Dependency CVE scanning is left to GitHub's native Dependabot security alerts (enable them under **Settings > Code security**), with `tox -e security` (`pip-audit`) available for on-demand local scans. Pulling later template changes into a scaffolded repo is a deliberate, manual step (fetch the template remote and cherry-pick), not an automated job; see [pulling-template-updates.md](pulling-template-updates.md) for the commands and the two conflicts you should expect.
 
@@ -40,16 +40,33 @@ Dependency CVE scanning is left to GitHub's native Dependabot security alerts (e
 1. Analyzes commits using [semantic-release](https://semantic-release.gitbook.io/) to determine the next version
 2. Creates a GitHub release with changelog
 3. Updates version in `pyproject.toml`
-4. Builds and publishes the package to PyPI
+4. Builds the wheel and sdist once from the release tag and checks the wheel holds no test-only modules
+5. Publishes them to [TestPyPI](https://test.pypi.org/)
+6. Installs the wheel TestPyPI serves, imports the package and loads its mloda entry points (smoke test)
+7. Attaches the smoke-tested files to the GitHub release
+
+It does not publish to PyPI; the Publish to PyPI workflow below does that. Neither workflow names the package: they read it from the built wheel, so they keep working after `bin/customize.sh` renames it.
 
 **Requirements:**
 - `SEMANTIC_RELEASE_TOKEN` - GitHub Personal Access Token with `repo` write permissions
-- `PYPI_API_TOKEN` - PyPI API token for package publishing
+- A `testpypi` environment and a TestPyPI Trusted Publisher (no secret), see [Trusted Publishing](#trusted-publishing-pypi-and-testpypi)
 
 **Prerequisites:** Commits must follow the [Conventional Commits](https://www.conventionalcommits.org/) format for semantic-release to determine version bumps:
 - `fix:` - Patch release (0.0.x)
 - `feat:` - Minor release (0.x.0)
 - `feat!:` or `BREAKING CHANGE:` - Major release (x.0.0)
+
+## Publish to PyPI Workflow
+
+**File:** `.github/workflows/publish-pypi.yaml`
+
+**Triggers:**
+- Manual dispatch from `main`, with the released `version` (e.g. `0.6.0`) as input
+
+**Purpose:** Downloads the files the Release workflow attached to the GitHub release, checks that they match what TestPyPI serves, and uploads them to PyPI. Nothing reaches PyPI without passing the TestPyPI smoke test first, and PyPI gets the same files TestPyPI got. Set `skip_testpypi_check` only when TestPyPI is down.
+
+**Requirements:**
+- A `pypi` environment and a PyPI Trusted Publisher (no secret), see [Trusted Publishing](#trusted-publishing-pypi-and-testpypi)
 
 ## Setting Up Secrets
 
@@ -68,15 +85,15 @@ To configure the required secrets for the release workflow:
 9. Value: Paste the token
 10. Click **Add secret**
 
-### PYPI_API_TOKEN
+### Trusted Publishing (PyPI and TestPyPI)
 
-1. Log in to [PyPI](https://pypi.org/)
-2. Go to **Account settings** > **API tokens**
-3. Click **Add API token**
-4. Give it a descriptive name and scope it to your project (recommended) or all projects
-5. Click **Create token** and copy the token
-6. In your repository, go to **Settings** > **Secrets and variables** > **Actions**
-7. Click **New repository secret**
-8. Name: `PYPI_API_TOKEN`
-9. Value: Paste the token (starts with `pypi-`)
-10. Click **Add secret**
+Uploads use [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC): each run trades a short-lived token bound to the repository, workflow and environment for an upload token, so no PyPI API token is stored. A repository created from the template does not inherit environments, so do this once per plugin repository.
+
+1. In the repository, go to **Settings** > **Environments** and create `testpypi` and `pypi`. Recommended for both: **Required reviewers** with yourself (leave **Prevent self-review** off if you are the only reviewer, or your own runs wait forever), and **Deployment branches and tags** limited to the `main` branch.
+2. On [TestPyPI](https://test.pypi.org/), add a GitHub publisher (a *pending* publisher under **Your account** > **Publishing** if the project does not exist there yet): your GitHub owner and repository, workflow `release.yaml`, environment `testpypi`.
+3. On [PyPI](https://pypi.org/), add a GitHub publisher (pending if the project is new, otherwise under the project's **Manage** > **Publishing**): the same owner and repository, workflow `publish-pypi.yaml`, environment `pypi`.
+4. If your organization restricts which actions may run, allow `pypa/gh-action-pypi-publish`, `actions/upload-artifact` and `actions/download-artifact`.
+
+The project name on both indexes is `name` from `pyproject.toml`. The workflow field takes the file name only (`release.yaml`, not `.github/workflows/release.yaml`), and the environment names must match exactly.
+
+If the repository used the older token upload, delete the `PYPI_API_TOKEN` repository secret and revoke the token on PyPI once the first release has gone through.
