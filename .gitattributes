@@ -1,0 +1,2 @@
+# LF everywhere: bash rejects CRLF scripts, and customize.sh's sed rewrites anchor at line ends.
+* text=auto eol=lf

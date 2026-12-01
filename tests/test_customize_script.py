@@ -97,6 +97,20 @@ def _run_customize(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+@pytest.mark.parametrize("path", ["bin/customize.sh", "pyproject.toml"])
+def test_files_customize_reads_are_checked_out_with_lf(path: str) -> None:
+    """A CRLF checkout (Windows autocrlf) breaks bash and the line-anchored sed rewrites."""
+    result = subprocess.run(
+        ["git", "check-attr", "eol", "--", path],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        check=True,
+        text=True,
+    )
+
+    assert result.stdout.strip() == f"{path}: eol: lf"
+
+
 def test_optional_fields_can_be_left_for_manual_editing(tmp_path: Path) -> None:
     """Omitting optional flags does not make the scaffold command fail."""
     root = _make_scaffold(tmp_path)
