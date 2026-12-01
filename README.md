@@ -96,13 +96,13 @@ The package name must be a valid Python identifier (lowercase letters, digits, u
 uv venv && source .venv/bin/activate && uv sync --all-extras && tox
 ```
 
-After `tox` passes, confirm `pyproject.toml` no longer contains the template's placeholder strings:
+After `tox` passes, confirm `pyproject.toml` and `.releaserc.yaml` no longer contain the template's placeholder values:
 
 ```bash
 tox -e placeholders
 ```
 
-This is also enforced in CI: the `test.yml` workflow fails on scaffolded plugins until the template's placeholder strings are removed from `pyproject.toml`. The check covers the placeholder-bearing fields from step 1: `name`, `authors` (name and email), `description`, `tool.setuptools.packages.find.include`, and `tool.pytest.ini_options.testpaths`. It is skipped on the `mloda-ai/mloda-plugin-template` repository itself, where the placeholders are intentional.
+This is also enforced in CI: the `test.yml` workflow fails on scaffolded plugins until the template's placeholder values are removed. The check covers the placeholder-bearing fields from step 1: in `pyproject.toml`, `name`, `authors` (name and email), `description`, `tool.setuptools.packages.find.include`, and `tool.pytest.ini_options.testpaths`; in `.releaserc.yaml`, a `repositoryUrl` that still points at the template repository (set by `--repository-url`). It is skipped on the `mloda-ai/mloda-plugin-template` repository itself, where the placeholders are intentional.
 
 #### 3. Remove template-only files
 

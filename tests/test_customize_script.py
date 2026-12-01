@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import configparser
 import keyword
+import shlex
 import shutil
 import subprocess
 import tomllib
@@ -349,6 +351,48 @@ def test_repository_url_survives_sed_metacharacters(tmp_path: Path, url: str) ->
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert _line_starting_with(root / ".releaserc.yaml", "repositoryUrl: ") == f'repositoryUrl: "{url}"'
+
+
+def _run_placeholders_check(root: Path) -> subprocess.CompletedProcess[str]:
+    """Run tox.ini's [testenv:placeholders] commands in ``root``, stopping at the first failure like tox."""
+    tox = configparser.ConfigParser(interpolation=None)
+    tox.read(REPO_ROOT / "tox.ini", encoding="utf-8")
+    commands = [line for line in tox["testenv:placeholders"]["commands"].splitlines() if line.strip()]
+    assert commands, "no commands found in [testenv:placeholders]"
+    for command in commands:
+        result = subprocess.run(shlex.split(command), cwd=root, capture_output=True, check=False, text=True)
+        if result.returncode != 0:
+            break
+    return result
+
+
+_FULL_OPTIONS = ("--author", "Acme", "--email", "a@example.com", "--description", "Acme plugin")
+
+
+@pytest.mark.parametrize(
+    ("extra_args", "drop_releaserc", "fails"),
+    [
+        ((), False, True),
+        (("--repository-url", "https://github.com/acme/acme-my-plugin"), False, False),
+        ((), True, False),
+    ],
+    ids=["template-url", "own-url", "no-releaserc"],
+)
+def test_placeholders_check_flags_the_template_repository_url(
+    tmp_path: Path, extra_args: tuple[str, ...], drop_releaserc: bool, fails: bool
+) -> None:
+    """Without --repository-url the scaffold would release to the template repo."""
+    root = _make_scaffold(tmp_path)
+    assert _run_customize(root, "acme", *_FULL_OPTIONS, *extra_args).returncode == 0
+    if drop_releaserc:
+        (root / ".releaserc.yaml").unlink()
+
+    result = _run_placeholders_check(root)
+
+    output = result.stdout + result.stderr
+    assert result.returncode == (1 if fails else 0), output
+    assert ("Set repositoryUrl in .releaserc.yaml" in output) is fails
+    assert "pyproject.toml still contains" not in output
 
 
 def _project_table(root: Path) -> dict[str, Any]:
