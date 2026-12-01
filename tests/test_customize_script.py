@@ -85,6 +85,11 @@ def _line_starting_with(path: Path, prefix: str) -> str:
     return matches[0]
 
 
+def _project_table(root: Path) -> dict[str, Any]:
+    project: dict[str, Any] = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    return project
+
+
 def _read_template() -> str:
     """The fixture issue form content installed by ``_make_scaffold``."""
     return _ISSUE_TEMPLATE_FIXTURE
@@ -401,7 +406,7 @@ def test_repository_url_survives_special_characters(tmp_path: Path, url: str) ->
 
     assert result.returncode == 0, result.stdout + result.stderr
     line = _line_starting_with(root / ".releaserc.yaml", "repositoryUrl: ")
-    # A YAML double-quoted scalar escaping only '\' and '"' is also a JSON string; no YAML parser is a dependency.
+    # A YAML double-quoted scalar escaping only '\' and '"' is also a JSON string; no YAML parser is a direct dependency.
     assert json.loads(line.removeprefix("repositoryUrl: ")) == url
 
 
@@ -449,11 +454,6 @@ def test_placeholders_check(tmp_path: Path, options: tuple[str, ...], drop_relea
     output = result.stdout + result.stderr
     assert result.returncode == (0 if error is None else 1), output
     assert [line for line in output.splitlines() if line.startswith("ERROR:")] == ([error] if error else [])
-
-
-def _project_table(root: Path) -> dict[str, Any]:
-    project: dict[str, Any] = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    return project
 
 
 def test_keywords_are_enabled_only_in_the_scaffold(tmp_path: Path) -> None:
