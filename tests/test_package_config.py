@@ -51,6 +51,13 @@ def test_exclude_newer_package_pins_are_not_bare_dates() -> None:
         )
 
 
+def test_lock_records_the_exclude_newer_package_pins() -> None:
+    # `uv lock --check` accepts a lock whose cutoff is older than pyproject's; force the rewrite with
+    # `uv lock --upgrade-package mloda-registry`.
+    lock = tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
+    assert lock["options"]["exclude-newer-package"] == _load_pyproject()["tool"]["uv"]["exclude-newer-package"]
+
+
 def test_supported_pythons_match_ci_and_mloda() -> None:
     # A Python we allow but mloda rejects fails the install with an error that blames mloda; test.yml covers our range.
     # mypy is pinned to the requires-python floor so a local run on a newer Python still catches floor-only typing errors.
