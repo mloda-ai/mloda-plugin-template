@@ -97,7 +97,7 @@ def _run_customize(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-@pytest.mark.parametrize("path", ["bin/customize.sh", "pyproject.toml"])
+@pytest.mark.parametrize("path", ["bin/customize.sh", "pyproject.toml", ".releaserc.yaml"])
 def test_files_customize_reads_are_checked_out_with_lf(path: str) -> None:
     """A CRLF checkout (Windows autocrlf) breaks bash and the line-anchored sed rewrites."""
     result = subprocess.run(
@@ -109,6 +109,9 @@ def test_files_customize_reads_are_checked_out_with_lf(path: str) -> None:
     )
 
     assert result.stdout.strip() == f"{path}: eol: lf"
+    assert b"\r" not in (REPO_ROOT / path).read_bytes(), (
+        f"{path} has CRLF line endings; re-checkout with `git rm --cached -r .` then `git reset --hard`"
+    )
 
 
 def test_optional_fields_can_be_left_for_manual_editing(tmp_path: Path) -> None:
