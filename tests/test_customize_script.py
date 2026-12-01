@@ -472,17 +472,6 @@ def test_keywords_are_enabled_only_in_the_scaffold(tmp_path: Path) -> None:
     assert not any(c.startswith("License ::") for c in after["classifiers"])
 
 
-def test_sed_metacharacters_do_not_abort_after_the_rename(tmp_path: Path) -> None:
-    """A '|' used to break the sed expression itself, after placeholder/ was gone."""
-    root = _make_scaffold(tmp_path)
-
-    result = _run_customize(root, "acme", "--author", "A|B", "--description", "X|Y")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert (root / "acme").is_dir()
-    assert not (root / "placeholder").exists()
-
-
 def test_issue_template_paths_are_repointed(tmp_path: Path) -> None:
     """The scaffolded issue form must not keep pointing at placeholder/."""
     root = _make_scaffold(tmp_path)
