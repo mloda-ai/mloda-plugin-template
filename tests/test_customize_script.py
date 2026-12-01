@@ -5,6 +5,7 @@ from __future__ import annotations
 import configparser
 import json
 import keyword
+import os
 import shlex
 import shutil
 import subprocess
@@ -97,9 +98,19 @@ def _read_template() -> str:
     return _ISSUE_TEMPLATE_FIXTURE
 
 
+def _git_bash_quote(arg: str) -> str:
+    # Git Bash re-parses a Windows command line and honors \\ and \" only inside quotes (not in a value starting X:).
+    return '"' + arg.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def _run_customize(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    script_args = ["bin/customize.sh", *args]
+    command: str | list[str] = [_BASH, *script_args]
+    if os.name == "nt":
+        # list2cmdline quotes only args with whitespace, so an unquoted a"b would reach the script as a\b.
+        command = " ".join([subprocess.list2cmdline([_BASH]), *map(_git_bash_quote, script_args)])
     return subprocess.run(
-        [_BASH, "bin/customize.sh", *args],
+        command,
         cwd=root,
         capture_output=True,
         check=False,
@@ -296,8 +307,6 @@ def test_option_missing_its_value_is_rejected(tmp_path: Path, option: str) -> No
 
 @pytest.mark.parametrize(
     "value",
-    # The trailing cases keep a space: on Windows Python quotes only args with a space or tab, and Git Bash drops
-    # an unquoted trailing CR/LF.
     ["Line one\nLine two", "ends in newline\n", "Line one\rLine two", "ends in cr\r", "tab\tsep", "del\x7fchar"],
     ids=["newline", "trailing-newline", "carriage-return", "trailing-cr", "tab", "del"],
 )
@@ -397,10 +406,12 @@ def test_description_survives_special_characters(tmp_path: Path, description: st
         "https://example.com/repo?a=1&b=2",
         "https://example.com/a|b",
         'https://example.com/a"b',
+        "https://example.com/a'b",
         r"https://example.com/a\b",
+        r"https://example.com/a\\b",
         "https://example.com/a\\",
     ],
-    ids=["ampersand", "pipe", "quote", "backslash", "trailing-backslash"],
+    ids=["ampersand", "pipe", "quote", "apostrophe", "backslash", "double-backslash", "trailing-backslash"],
 )
 def test_repository_url_survives_special_characters(tmp_path: Path, url: str) -> None:
     """--repository-url reads back exactly as given from .releaserc.yaml."""
