@@ -104,8 +104,9 @@ esac
 for opt_pair in "--author:$AUTHOR" "--email:$EMAIL" "--description:$DESCRIPTION" "--repository-url:$REPOSITORY_URL"; do
   opt_name="${opt_pair%%:*}"
   opt_value="${opt_pair#*:}"
-  if [[ "$opt_value" == *$'\n'* ]]; then
-    echo "Error: ${opt_name} must not contain a newline." >&2
+  # Raw control characters break the TOML/YAML output; tab is legal there but never wanted in these values.
+  if [[ "$opt_value" == *[[:cntrl:]]* ]]; then
+    echo "Error: ${opt_name} must not contain a control character (newline, carriage return, tab, ...)." >&2
     exit 2
   fi
 done

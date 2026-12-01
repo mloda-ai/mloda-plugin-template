@@ -286,15 +286,30 @@ def test_option_missing_its_value_is_rejected(tmp_path: Path, option: str) -> No
     _assert_rejected(result, root, f"{option} requires a value")
 
 
-@pytest.mark.parametrize("value", ["Line one\nLine two", "trailing\n"], ids=["embedded", "trailing"])
+@pytest.mark.parametrize(
+    "value",
+    ["Line one\nLine two", "trailing\n", "Line one\rLine two", "trailing\r", "tab\tsep", "del\x7fchar"],
+    ids=["newline", "trailing-newline", "carriage-return", "trailing-cr", "tab", "del"],
+)
 @pytest.mark.parametrize("option", ["--author", "--email", "--description", "--repository-url"])
-def test_option_value_with_a_newline_is_rejected(tmp_path: Path, option: str, value: str) -> None:
-    """A newline would break the one-line sed rewrites, so it is refused before the rename."""
+def test_option_value_with_a_control_character_is_rejected(tmp_path: Path, option: str, value: str) -> None:
+    """Raw control characters make the TOML/YAML output invalid, so they are refused before the rename."""
     root = _make_scaffold(tmp_path)
 
     result = _run_customize(root, "acme", option, value)
 
-    _assert_rejected(result, root, f"{option} must not contain a newline")
+    _assert_rejected(result, root, f"{option} must not contain a control character")
+
+
+def test_non_ascii_option_values_are_accepted(tmp_path: Path) -> None:
+    """Multibyte letters, even with bytes in 0x80-0x9F, are not control characters."""
+    root = _make_scaffold(tmp_path)
+    author = "Œuvre Ā"
+
+    result = _run_customize(root, "acme", "--author", author, "--email", "you@example.com")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _project_table(root)["authors"][0]["name"] == author
 
 
 def test_unknown_option_is_rejected(tmp_path: Path) -> None:
