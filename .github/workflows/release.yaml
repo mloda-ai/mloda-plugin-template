@@ -70,35 +70,181 @@ jobs:
           CI: true
           GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
 
-  publish:
-    name: Publish to PyPI
+  # Build once from the release tag; TestPyPI, the smoke test and publish-pypi.yaml all use these exact files.
+  build:
+    name: Build
     needs: github_release
     if: needs.github_release.outputs.new_release_published == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      dist_name: ${{ steps.names.outputs.dist_name }}
+      import_names: ${{ steps.names.outputs.import_names }}
+    env:
+      VERSION: ${{ needs.github_release.outputs.new_release_version }}
     steps:
-      - name: Checkout
+      - name: Checkout the release tag
         uses: actions/checkout@v4
         with:
-          ref: main
+          persist-credentials: false
+          ref: refs/tags/${{ needs.github_release.outputs.new_release_version }}
 
-      - name: Fetch changes on main
-        run: git pull origin main
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.11"
+          version: ">=0.13.4,<0.14"
 
-      - name: Install dependencies
+      - name: Build wheel and sdist
+        run: uv build
+
+      # The package names are read from the wheel, so this file never names the package and stays correct after
+      # bin/customize.sh renames it.
+      - name: Check the wheel and read the package names from it
+        id: names
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install build twine
+          shopt -s nullglob
+          wheels=(dist/*.whl)
+          sdists=(dist/*.tar.gz)
+          if [ "${#wheels[@]}" != 1 ] || [ "${#sdists[@]}" != 1 ]; then
+            echo "::error ::expected one wheel and one sdist in dist/, got: $(ls dist)"
+            exit 1
+          fi
+          # A wheel file is named <name>-<version>-<tags>.whl, with "-" and "." in the name turned into "_".
+          IFS=- read -r wheel_name wheel_version _ <<< "${wheels[0]##*/}"
+          if [ "$wheel_version" != "$VERSION" ]; then
+            echo "::error ::the wheel has version $wheel_version, the release is $VERSION"
+            exit 1
+          fi
+          unzip -Z1 "${wheels[0]}" > wheel-files.txt
+          import_names=$(grep -E '^[A-Za-z_][A-Za-z0-9_]*/__init__\.py$' wheel-files.txt | cut -d/ -f1 | sort -u | tr '\n' ' ')
+          if [ -z "$import_names" ]; then
+            echo "::error ::the wheel holds no top-level package"
+            exit 1
+          fi
+          if grep -E '(^|/)(conftest\.py$|tests/)' wheel-files.txt; then
+            echo "::error ::the wheel holds test-only modules (listed above)"
+            exit 1
+          fi
+          echo "Checked $(wc -l < wheel-files.txt) wheel entries, none test-only"
+          echo "dist_name=$(echo "${wheel_name//_/-}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+          echo "import_names=${import_names% }" >> "$GITHUB_OUTPUT"
 
-      - name: Build package
-        run: python -m build
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
 
-      - name: Publish to PyPI
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: twine upload dist/*
+  # Trusted Publishing: the OIDC token is traded for a short-lived upload token bound to this repo, workflow and
+  # environment. No PyPI secret is stored. PyPI itself is published by publish-pypi.yaml.
+  publish_testpypi:
+    name: Publish to TestPyPI
+    needs: [github_release, build]
+    runs-on: ubuntu-24.04
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/${{ needs.build.outputs.dist_name }}/${{ needs.github_release.outputs.new_release_version }}/
+    permissions:
+      id-token: write
+    steps:
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true  # lets a failed later job be re-run without re-uploading
+
+  # The package comes from TestPyPI, its dependencies from PyPI (TestPyPI is open to anyone).
+  smoke_testpypi:
+    name: Smoke test from TestPyPI
+    needs: [github_release, build, publish_testpypi]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.github_release.outputs.new_release_version }}
+      DIST_NAME: ${{ needs.build.outputs.dist_name }}
+      IMPORT_NAMES: ${{ needs.build.outputs.import_names }}
+    steps:
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: ">=0.13.4,<0.14"
+
+      - name: Fetch the wheel TestPyPI serves and compare it with the build
+        run: |
+          (cd dist && sha256sum -- *) | sort -k 2 > built.sha256
+          for attempt in $(seq 1 20); do  # a new release can take a few minutes to show up
+            if curl -fsS "https://test.pypi.org/pypi/$DIST_NAME/$VERSION/json" -o release.json; then
+              jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' release.json | sort -k 2 > served.sha256
+              if cmp -s built.sha256 served.sha256; then
+                break
+              fi
+            fi
+            if [ "$attempt" = 20 ]; then
+              echo "::error ::TestPyPI does not serve the files built for $VERSION"
+              diff built.sha256 served.sha256 || true
+              exit 1
+            fi
+            sleep 15
+          done
+          mkdir testpypi
+          wheel_url=$(jq -r '.urls[] | select(.packagetype == "bdist_wheel") | .url' release.json)
+          curl -fsSL -o "testpypi/${wheel_url##*/}" "$wheel_url"
+          (cd testpypi && grep -F -- "${wheel_url##*/}" ../served.sha256 | sha256sum -c -)
+
+      # Imports every top-level package and loads every mloda entry point (how mloda discovers the plugin),
+      # with only the runtime dependencies installed, as a plain pip install would.
+      - name: Install and import as a user would
+        run: |
+          wheel=$(ls testpypi/*.whl)
+          uv venv --python 3.11 smoke
+          uv pip install --python smoke "$DIST_NAME @ file://$PWD/$wheel"
+          smoke/bin/python - <<'EOF'
+          import importlib
+          import importlib.metadata
+          import os
+
+          dist = importlib.metadata.distribution(os.environ["DIST_NAME"])
+          assert dist.version == os.environ["VERSION"], f"installed {dist.version}, released {os.environ['VERSION']}"
+          for name in os.environ["IMPORT_NAMES"].split():
+              importlib.import_module(name)
+          entry_points = [ep for ep in dist.entry_points if ep.group.startswith("mloda.")]
+          assert entry_points, "the wheel declares no mloda.* entry points"
+          for ep in entry_points:
+              assert isinstance(ep.load(), list), f"{ep.group}: {ep.value} is not a manifest list"
+          print(f"Imported {os.environ['IMPORT_NAMES']}, loaded {len(entry_points)} mloda entry points")
+          EOF
+
+  # Only a smoke-tested version gets its files on the GitHub release, where publish-pypi.yaml takes them.
+  attach_to_release:
+    name: Attach to the GitHub release
+    needs: [github_release, smoke_testpypi]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.github_release.outputs.new_release_version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Upload the files to the release
+        run: gh release upload "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --clobber

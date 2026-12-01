@@ -6,18 +6,24 @@ Apply these settings once, after creating your plugin repository from the templa
 
 ## Required secrets
 
-The release workflow is the only one that needs secrets. Both live under **Settings > Secrets and variables > Actions > Repository secrets**.
+The release workflow is the only one that needs a secret. It lives under **Settings > Secrets and variables > Actions > Repository secrets**.
 
 | Secret | Used by | Purpose |
 | --- | --- | --- |
 | `SEMANTIC_RELEASE_TOKEN` | `release.yaml` (`github_release` job) | A Personal Access Token with `repo` write so semantic-release can tag the release and push the version-bump commit back to `main`. The default `GITHUB_TOKEN` cannot push to a protected branch, which is why a PAT is required. |
-| `PYPI_API_TOKEN` | `release.yaml` (`publish` job) | PyPI API token used by `twine upload`. Scope it to the project once the package is published for the first time. |
 
-See [github-workflows.md](github-workflows.md#setting-up-secrets) for the step-by-step on creating each token. The test and scaffold workflows (`test.yml`, `scaffold-test.yml`) run on the default `GITHUB_TOKEN` and need no secrets.
+See [github-workflows.md](github-workflows.md#setting-up-secrets) for the step-by-step on creating the token. The test and scaffold workflows (`test.yml`, `scaffold-test.yml`) run on the default `GITHUB_TOKEN` and need no secrets.
 
-### PyPI Trusted Publisher (modern alternative)
+## Environments and Trusted Publishing
 
-Instead of a long-lived `PYPI_API_TOKEN`, PyPI supports OIDC Trusted Publishers, which exchange a short-lived token at publish time and remove the secret from your repository entirely. See the [PyPI documentation](https://docs.pypi.org/trusted-publishers/) for setup. Adopting it means reworking the `publish` job in `release.yaml` (typically switching to `pypa/gh-action-pypi-publish` and granting `id-token: write` permission), not just removing the token reference.
+Publishing needs no PyPI secret: `release.yaml` uploads to TestPyPI and `publish-pypi.yaml` uploads to PyPI through [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC). Each upload job runs in a GitHub environment, and the index only accepts uploads from the repository, workflow and environment registered with it. Environments are not copied from the template, so create them in every plugin repository.
+
+| Environment | Used by | Trusted Publisher to register |
+| --- | --- | --- |
+| `testpypi` | `release.yaml` (`publish_testpypi` job) | On TestPyPI: your owner and repository, workflow `release.yaml`, environment `testpypi` |
+| `pypi` | `publish-pypi.yaml` (`publish_pypi` job) | On PyPI: your owner and repository, workflow `publish-pypi.yaml`, environment `pypi` |
+
+Recommended protection for both, under **Settings > Environments**: **Required reviewers** with yourself or your release team (leave **Prevent self-review** off if you are the only reviewer, or every run you start waits forever), and **Deployment branches and tags** limited to `main`. See [github-workflows.md](github-workflows.md#trusted-publishing-pypi-and-testpypi) for registering the publishers.
 
 ## Branch protection on `main`
 
@@ -80,8 +86,8 @@ If you also want to *require* review (not just assign), add a `CODEOWNERS` file 
 
 ## Checklist
 
-- [ ] `SEMANTIC_RELEASE_TOKEN` and `PYPI_API_TOKEN` added under repository secrets
+- [ ] `SEMANTIC_RELEASE_TOKEN` added under repository secrets
+- [ ] `testpypi` and `pypi` environments created, with Trusted Publishers registered on TestPyPI and PyPI
 - [ ] Branch protection on `main` with required status checks listed above
 - [ ] Bypass configured for the release identity, or "Require pull request" left off
 - [ ] `assignees:` set in `.github/dependabot.yml` (and optionally `CODEOWNERS`)
-- [ ] Trusted Publisher considered (optional)
