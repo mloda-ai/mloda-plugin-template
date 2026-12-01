@@ -117,6 +117,8 @@ is one of core's built-in roots, such as pandas or polars). The marker module mu
 backend. mloda then skips the entry when the backend is missing, lists it in
 `PluginLoader.skipped_plugins()`, and still raises on your plugin's own import errors. See
 [guide 04: Optional Backends](https://github.com/mloda-ai/mloda-registry/blob/main/docs/guides/04-create-plugin-package.md#optional-backends).
+`tests/test_package_config.py` imports every module with base dependencies only, so add the optional
+backend's subpackage to its `exclude`.
 
 ### Key files
 
