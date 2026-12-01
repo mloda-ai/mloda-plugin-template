@@ -28,7 +28,7 @@ def find_reserved_namespace_violations(root: Path) -> list[str]:
         if (root / name).is_dir():
             violations.append(
                 f"package root directory '{name}/' uses the reserved mloda namespace; "
-                "rename it (see README 'Setup Your Plugin')"
+                "rename it to a name unique to your organization"
             )
 
     for dirpath, dirnames, _ in os.walk(root):

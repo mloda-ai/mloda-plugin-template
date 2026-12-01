@@ -1,6 +1,6 @@
 """The release workflows read the package name from the built wheel, so they must never spell it out.
 
-bin/customize.sh does not rewrite .github/workflows/, so a hardcoded name would make a scaffolded plugin
+Scaffolding does not rewrite .github/workflows/, so a hardcoded name would make a scaffolded plugin
 smoke-test or link to the template's project instead of its own. Rename-safe: the package name is read
 from pyproject.toml, never written here.
 """

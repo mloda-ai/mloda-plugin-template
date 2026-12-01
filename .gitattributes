@@ -1,2 +1,2 @@
-# LF everywhere: bash rejects CRLF scripts, and customize.sh's sed rewrites anchor at line ends.
+# LF everywhere: bash rejects CRLF scripts, and line-anchored sed rewrites miss CRLF lines.
 * text=auto eol=lf

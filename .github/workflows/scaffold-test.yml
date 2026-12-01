@@ -36,16 +36,20 @@ jobs:
             --author "Acme CI" \
             --email ci@example.com \
             --description "End-to-end scaffold test" \
-            --repository-url https://github.com/acme/acme-my-plugin
+            --repository-url https://github.com/acme/acme-features \
+            --dist-name acme-features
 
-      - name: Remove template-only files, exactly as the README instructs
-        # Keeps the documented cleanup step honest: tests/test_customize_script.py
-        # copies bin/customize.sh into a scratch scaffold, so leaving it behind
-        # once the script is gone fails tox in every scaffolded plugin. Without
-        # this step the scaffold job runs tox against a tree no real plugin ever
-        # has, and that breakage stays invisible in CI.
+      - name: Check the scaffold for template-only leftovers
+        # Anything still naming the removed template-only content misleads scaffolded plugins.
         working-directory: /tmp/scaffold
-        run: rm CONTRIBUTING.md bin/customize.sh tests/test_customize_script.py
+        run: |
+          if grep -rnIE \
+            -e 'customize\.sh|scaffold-test|getting-started\.md|CONTRIBUTING\.md|test_customize_script' \
+            -e 'template-only:|#use-this-template|#setup-your-plugin|#contribute-to-this-template' \
+            .; then
+            echo "ERROR: template-only references left in the scaffold (listed above)."
+            exit 1
+          fi
 
       - name: Install uv and tox
         run: |

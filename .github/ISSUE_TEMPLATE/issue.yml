@@ -6,7 +6,7 @@ body:
     attributes:
       label: Summary
       description: One-sentence description of the bug, request, or task.
-      placeholder: e.g. "Placeholder rename steps break when the directory contains spaces."
+      placeholder: e.g. "MyFeatureGroup returns no rows when the input frame is empty."
     validations:
       required: true
   - type: textarea

@@ -26,8 +26,7 @@ def _find_config() -> dict[str, list[str]]:
 def test_package_discovery_excludes_all_test_packages() -> None:
     find = _find_config()
 
-    # Derive the package root from `include` so this keeps working after customize.sh
-    # renames placeholder/ to the real package name.
+    # Derive the package root from `include` so this holds under any package name.
     package_root = REPO_ROOT / find["include"][0].rstrip("*")
     test_packages = [
         ".".join(d.relative_to(REPO_ROOT).parts)

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Rename the placeholder scaffold to your plugin's package name.
-# Run once on a fresh clone of the template, then delete this script.
+# Run once on a fresh clone of the template; it removes itself and the other template-only files.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
 Usage: bin/customize.sh <package-name> [options]
 
-Renames the placeholder/ package to <package-name> and updates all
-references in pyproject.toml, .releaserc.yaml, and Python imports.
+Renames the placeholder/ package to <package-name>, updates all
+references in pyproject.toml, .releaserc.yaml, and Python imports, then
+removes the template-only files and docs sections (this script included).
 
 Arguments:
   <package-name>              Lowercase Python identifier (e.g. acme, my_org)
@@ -18,10 +19,12 @@ Options:
   --email you@example.com     Set authors[].email in pyproject.toml
   --description "..."         Set project.description in pyproject.toml
   --repository-url URL        Set repositoryUrl in .releaserc.yaml
+  --dist-name NAME            Set project.name in pyproject.toml (default: <package-name>-my-plugin)
   -h, --help                  Show this message
 
 After running, verify with:
   uv venv && source .venv/bin/activate && uv sync --all-extras && tox
+  tox -e placeholders
 EOF
 }
 
@@ -35,11 +38,12 @@ AUTHOR=""
 EMAIL=""
 DESCRIPTION=""
 REPOSITORY_URL=""
+DIST_NAME=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
-    --author|--email|--description|--repository-url)
+    --author|--email|--description|--repository-url|--dist-name)
       if [[ $# -lt 2 ]]; then
         echo "Error: $1 requires a value." >&2
         usage >&2
@@ -50,6 +54,7 @@ while [[ $# -gt 0 ]]; do
         --email) EMAIL="$2" ;;
         --description) DESCRIPTION="$2" ;;
         --repository-url) REPOSITORY_URL="$2" ;;
+        --dist-name) DIST_NAME="$2" ;;
       esac
       shift 2
       ;;
@@ -112,6 +117,18 @@ for opt_pair in "--author:$AUTHOR" "--email:$EMAIL" "--description:$DESCRIPTION"
 done
 unset opt_pair opt_name opt_value
 
+if [[ -z "$DIST_NAME" ]]; then
+  echo "Warning: no --dist-name given; project.name defaults to ${PACKAGE}-my-plugin, which tox -e placeholders flags." >&2
+fi
+DIST_NAME="${DIST_NAME:-${PACKAGE}-my-plugin}"
+# PEP 508 project name.
+DIST_NAME_RE='^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$'
+if ! [[ "$DIST_NAME" =~ $DIST_NAME_RE ]]; then
+  echo "Error: --dist-name must be letters, digits, '.', '_' or '-', starting and ending with a letter or digit." >&2
+  echo "Got: $DIST_NAME" >&2
+  exit 2
+fi
+
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
@@ -138,6 +155,31 @@ sed_inplace() {
   rm -f "${file}.bak"
 }
 
+# Prints Markdown file $1 without its template-only blocks; exits 3 on an unbalanced marker.
+strip_template_only() {
+  awk '
+    /^[ \t]*<!-- template-only:start -->[ \t\r]*$/ { if (inside) exit 3; inside = 1; next }
+    /^[ \t]*<!-- template-only:end -->[ \t\r]*$/ { if (!inside) exit 3; inside = 0; next }
+    !inside { print }
+    END { if (inside) exit 3 }
+  ' "$1"
+}
+
+# Markdown files holding template-only markers, one per line.
+MARKED_DOCS="$(grep -rlE --include='*.md' \
+  --exclude-dir=.git --exclude-dir=.venv --exclude-dir=venv --exclude-dir=.tox \
+  --exclude-dir=.pytest_cache --exclude-dir=node_modules --exclude-dir=build --exclude-dir=dist \
+  '^[[:space:]]*<!-- template-only:(start|end) -->[[:space:]]*$' . || true)"
+
+# Checked before the rename so a broken marker leaves the tree untouched.
+while IFS= read -r doc; do
+  [[ -n "$doc" ]] || continue
+  if ! strip_template_only "$doc" > /dev/null; then
+    echo "Error: unbalanced template-only markers in ${doc#./}." >&2
+    exit 1
+  fi
+done <<< "$MARKED_DOCS"
+
 # Escape a value for a double-quoted TOML/YAML string (they share the '\' escape),
 # then for a sed replacement: '&' expands to the matched line, '|' is the delimiter.
 escape_replacement() {
@@ -148,7 +190,7 @@ echo "==> Renaming placeholder/ to ${PACKAGE}/"
 mv placeholder "$PACKAGE"
 
 echo "==> Updating pyproject.toml"
-sed_inplace "s/^name = \"placeholder-my-plugin\"\$/name = \"${PACKAGE}-my-plugin\"/" pyproject.toml
+sed_inplace "s/^name = \"placeholder-my-plugin\"\$/name = \"${DIST_NAME}\"/" pyproject.toml
 sed_inplace "s/^include = \[\"placeholder\\*\"\]\$/include = [\"${PACKAGE}*\"]/" pyproject.toml
 sed_inplace "s/^testpaths = \[\"placeholder\", \"tests\"\]\$/testpaths = [\"${PACKAGE}\", \"tests\"]/" pyproject.toml
 # Entry-point tables: rewrite both the label and the dotted manifest path
@@ -168,7 +210,7 @@ if [[ -n "$DESCRIPTION" ]]; then
 fi
 
 echo "==> Updating .releaserc.yaml"
-sed_inplace "s|chore(release mloda-plugin-template):|chore(release ${PACKAGE}-my-plugin):|" .releaserc.yaml
+sed_inplace "s|chore(release mloda-plugin-template):|chore(release ${DIST_NAME}):|" .releaserc.yaml
 if [[ -n "$REPOSITORY_URL" ]]; then
   sed_inplace "s|^repositoryUrl: .*|repositoryUrl: \"$(escape_replacement "$REPOSITORY_URL")\"|" .releaserc.yaml
 fi
@@ -210,14 +252,40 @@ if [[ -n "$STALE" ]]; then
   exit 1
 fi
 
+echo "==> Removing template-only docs sections"
+while IFS= read -r doc; do
+  [[ -n "$doc" ]] || continue
+  # Collected before the rename.
+  doc="${doc/#.\/placeholder\//./${PACKAGE}/}"
+  stripped="$(strip_template_only "$doc")"
+  # Rewrite in place so the file keeps its permissions.
+  printf '%s\n' "$stripped" > "$doc"
+done <<< "$MARKED_DOCS"
+for doc in README.md CLAUDE.md AGENTS.md; do
+  if [[ -f "$doc" ]]; then
+    sed_inplace "s|placeholder/|${PACKAGE}/|g" "$doc"
+  fi
+done
+if [[ -f README.md ]]; then
+  sed_inplace "s|^# mloda-plugin-template\$|# ${DIST_NAME}|" README.md
+fi
+
+echo "==> Removing template-only files"
+rm -f CONTRIBUTING.md docs/getting-started.md tests/test_customize_script.py .github/workflows/scaffold-test.yml
+
 cat <<EOF
 
-Customization complete.
+Customization complete. Template-only files and docs sections were removed, this script included.
 
 Next steps:
   1. Verify the build:
        uv venv && source .venv/bin/activate && uv sync --all-extras && tox
-  2. Remove template-only files:
-       rm CONTRIBUTING.md bin/customize.sh tests/test_customize_script.py
-  3. Delete the '## First-time setup' section from CLAUDE.md and AGENTS.md.
+       tox -e placeholders
+  2. Add your plugin's domain terms to keywords in pyproject.toml and describe the plugin in README.md.
+  3. Update the contacts in SECURITY.md and CODE_OF_CONDUCT.md.
+  4. Configure the repository on GitHub: see docs/github-repository-settings.md.
 EOF
+
+# Last: bash keeps reading this script from its open file descriptor.
+rm -f bin/customize.sh || echo "Delete bin/customize.sh by hand." >&2
+rmdir bin 2>/dev/null || true
