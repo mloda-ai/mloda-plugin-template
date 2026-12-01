@@ -7,6 +7,7 @@ from importlib.metadata import metadata
 from pathlib import Path
 from typing import Any
 
+from mloda.testing.import_isolation import assert_imports_with_base_deps, base_import_names
 from packaging.specifiers import SpecifierSet  # pytest already depends on packaging.
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -39,6 +40,13 @@ def test_package_discovery_excludes_all_test_packages() -> None:
     for package in test_packages:
         assert any(fnmatchcase(package, pattern) for pattern in find["include"]), package
         assert any(fnmatchcase(package, pattern) for pattern in find["exclude"]), package
+
+
+def test_every_module_imports_with_base_dependencies_only() -> None:
+    # A module-level import of an extra-only package fails here. A module that needs an extra
+    # (an optional backend) goes into exclude={f"{package}.<subpackage>"}.
+    package = _find_config()["include"][0].rstrip("*")
+    assert_imports_with_base_deps(package, base_import_names(_load_pyproject()["project"]["name"]))
 
 
 def test_exclude_newer_package_pins_are_not_bare_dates() -> None:
