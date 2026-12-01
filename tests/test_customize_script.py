@@ -354,7 +354,7 @@ def test_repository_url_survives_sed_metacharacters(tmp_path: Path, url: str) ->
 
 
 def _run_placeholders_check(root: Path) -> subprocess.CompletedProcess[str]:
-    """Run tox.ini's [testenv:placeholders] commands in ``root``, stopping at the first failure like tox."""
+    """Run the placeholders env commands in ``root``, stopping at the first failure."""
     tox = configparser.ConfigParser(interpolation=None)
     tox.read(REPO_ROOT / "tox.ini", encoding="utf-8")
     commands = [line for line in tox["testenv:placeholders"]["commands"].splitlines() if line.strip()]
@@ -366,33 +366,32 @@ def _run_placeholders_check(root: Path) -> subprocess.CompletedProcess[str]:
     return result
 
 
-_FULL_OPTIONS = ("--author", "Acme", "--email", "a@example.com", "--description", "Acme plugin")
+_PYPROJECT_OPTIONS = ("--author", "Acme", "--email", "a@example.com", "--description", "Acme plugin")
+_URL_OPTION = ("--repository-url", "https://github.com/acme/acme-my-plugin")
 
 
 @pytest.mark.parametrize(
-    ("extra_args", "drop_releaserc", "fails"),
+    ("options", "drop_releaserc", "error"),
     [
-        ((), False, True),
-        (("--repository-url", "https://github.com/acme/acme-my-plugin"), False, False),
-        ((), True, False),
+        (_PYPROJECT_OPTIONS, False, "ERROR: .releaserc.yaml still releases to the template repository."),
+        (_PYPROJECT_OPTIONS + _URL_OPTION, False, None),
+        (_PYPROJECT_OPTIONS, True, None),
+        (_URL_OPTION, False, "ERROR: pyproject.toml still contains template placeholder strings."),
     ],
-    ids=["template-url", "own-url", "no-releaserc"],
+    ids=["template-url", "own-url", "no-releaserc", "pyproject-placeholders"],
 )
-def test_placeholders_check_flags_the_template_repository_url(
-    tmp_path: Path, extra_args: tuple[str, ...], drop_releaserc: bool, fails: bool
-) -> None:
-    """Without --repository-url the scaffold would release to the template repo."""
+def test_placeholders_check(tmp_path: Path, options: tuple[str, ...], drop_releaserc: bool, error: str | None) -> None:
+    """The placeholders env flags template values left in pyproject.toml or .releaserc.yaml, one at a time."""
     root = _make_scaffold(tmp_path)
-    assert _run_customize(root, "acme", *_FULL_OPTIONS, *extra_args).returncode == 0
+    assert _run_customize(root, "acme", *options).returncode == 0
     if drop_releaserc:
         (root / ".releaserc.yaml").unlink()
 
     result = _run_placeholders_check(root)
 
     output = result.stdout + result.stderr
-    assert result.returncode == (1 if fails else 0), output
-    assert ("Set repositoryUrl in .releaserc.yaml" in output) is fails
-    assert "pyproject.toml still contains" not in output
+    assert result.returncode == (0 if error is None else 1), output
+    assert [line for line in output.splitlines() if line.startswith("ERROR:")] == ([error] if error else [])
 
 
 def _project_table(root: Path) -> dict[str, Any]:
