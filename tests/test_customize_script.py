@@ -283,7 +283,7 @@ def test_option_value_with_a_control_character_is_rejected(tmp_path: Path, optio
 
 
 def test_non_ascii_option_values_are_accepted(tmp_path: Path) -> None:
-    """Multibyte letters (continuation bytes in 0x80-0x9F included) are not control characters."""
+    """Multibyte letters, even with bytes in 0x80-0x9F, are not control characters."""
     root = _make_scaffold(tmp_path)
     author = "Œuvre Ā"
 
