@@ -242,22 +242,24 @@ wheels = [
 
 [[package]]
 name = "mloda"
-version = "0.21.0"
+version = "0.22.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/4a/4c5dc58f99d0434dd0928cd1e2afec628957ecf702715c455e259aa0e0e5/mloda-0.21.0-py3-none-any.whl", hash = "sha256:0168b81a2e3b287e477bcb68dbc96304154ddf360936772fc366ceb7e439408e", size = 980051, upload-time = "2026-11-20T17:01:48.542Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/2a/277996946fa371163d6c3e2087c18d16856bf2bb355f662f37fd2172ffc0/mloda-0.22.0-py3-none-any.whl", hash = "sha256:b41ed39178e749f348a69fbf2e90766d898a13c0aa6b429273b34987aa5012f3", size = 1009112, upload-time = "2026-11-25T19:33:25.024Z" },
 ]
 
 [[package]]
 name = "mloda-testing"
-version = "0.15.0"
+version = "0.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "mloda" },
+    { name = "packaging" },
     { name = "pytest" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/af/8d/1aecf6d85062b90e8270673e0a4a61043a1b30c794e1a35e5b4735a6b25f/mloda_testing-0.15.0-py3-none-any.whl", hash = "sha256:267a6df54c65a3a14ea1a655a19e8c72965e1913dd4e35334a4d2e43ac4cb8bf", size = 337647, upload-time = "2026-11-23T17:37:27.491Z" },
+    { url = "https://files.pythonhosted.org/packages/19/1d/b7db7d875cac716c3c970c8e3f4ebd126e21e8514691a87170b6ed56b3fe/mloda_testing-0.16.0-py3-none-any.whl", hash = "sha256:f4fd11a47d4a31f0e0cb9ebb72f22c14c3d574831cb231b30a7dbe90ea7213c2", size = 361324, upload-time = "2026-12-01T12:41:14.891Z" },
 ]
 
 [[package]]
@@ -357,8 +359,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "bandit", marker = "extra == 'dev'" },
-    { name = "mloda", specifier = ">=0.21.0,<0.22.0" },
-    { name = "mloda-testing", specifier = ">=0.15.0" },
+    { name = "mloda", specifier = ">=0.22.0,<0.23.0" },
+    { name = "mloda-testing", specifier = ">=0.16.0" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "ruff", marker = "extra == 'dev'" },
@@ -600,6 +602,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/f6/cc/6253133b5bb138fc3306cebfbda2c520f545d36b5be2c7255cc528bb45d6/typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5", size = 113555, upload-time = "2026-07-02T08:40:05.92Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8", size = 45571, upload-time = "2026-07-02T08:40:04.659Z" },
+]
+
+[[package]]
+name = "tzdata"
+version = "2026.6"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e927215a224a880e1e84e826b64ba80a499e51c074d8/tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d", size = 201017, upload-time = "2026-10-28T09:57:09.137Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", size = 348210, upload-time = "2026-10-28T09:57:07.276Z" },
 ]
 
 [[package]]
