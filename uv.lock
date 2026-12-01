@@ -7,9 +7,9 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
-mloda = "2027-01-01T00:00:00Z"
-mloda-registry = "2027-01-01T00:00:00Z"
-mloda-testing = "2027-01-01T00:00:00Z"
+mloda = "2028-01-01T00:00:00Z"
+mloda-registry = "2028-01-01T00:00:00Z"
+mloda-testing = "2028-01-01T00:00:00Z"
 
 [[package]]
 name = "ast-serialize"

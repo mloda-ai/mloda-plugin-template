@@ -76,4 +76,4 @@ exclude_dirs = [".tox", ".venv", "tests"]
 required-version = ">=0.13.4"
 exclude-newer = "7 days"
 # UTC instants: uv reads a bare date as end of day in local time, which breaks `uv sync --locked` outside UTC.
-exclude-newer-package = { mloda = "2027-01-01T00:00:00Z", "mloda-testing" = "2027-01-01T00:00:00Z", "mloda-registry" = "2027-01-01T00:00:00Z" }
+exclude-newer-package = { mloda = "2028-01-01T00:00:00Z", "mloda-testing" = "2028-01-01T00:00:00Z", "mloda-registry" = "2028-01-01T00:00:00Z" }
