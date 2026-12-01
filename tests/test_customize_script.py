@@ -14,6 +14,8 @@ from typing import Any
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Bare "bash" on Windows finds the System32 WSL launcher first; use Git Bash from PATH (run pytest from Git Bash).
+_BASH = shutil.which("bash") or "bash"
 ISSUE_TEMPLATE = Path(".github/ISSUE_TEMPLATE/issue.yml")
 # True/False/None are capitalized and already fail the lowercase check.
 _HARD_KEYWORDS = [k for k in keyword.kwlist if k.islower()]
@@ -91,7 +93,7 @@ def _read_template() -> str:
 
 def _run_customize(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["bash", "bin/customize.sh", *args],
+        [_BASH, "bin/customize.sh", *args],
         cwd=root,
         capture_output=True,
         check=False,
@@ -214,7 +216,7 @@ def test_collision_is_detected_from_any_working_directory(tmp_path: Path) -> Non
     elsewhere.mkdir()
 
     result = subprocess.run(
-        ["bash", str(root / "bin" / "customize.sh"), "docs"],
+        [_BASH, str(root / "bin" / "customize.sh"), "docs"],
         cwd=elsewhere,
         capture_output=True,
         check=False,
@@ -232,7 +234,7 @@ def test_a_free_name_is_not_rejected_by_an_unrelated_caller_directory(tmp_path: 
     (elsewhere / "acme").mkdir(parents=True)
 
     result = subprocess.run(
-        ["bash", str(root / "bin" / "customize.sh"), "acme"],
+        [_BASH, str(root / "bin" / "customize.sh"), "acme"],
         cwd=elsewhere,
         capture_output=True,
         check=False,
@@ -288,7 +290,9 @@ def test_option_missing_its_value_is_rejected(tmp_path: Path, option: str) -> No
 
 @pytest.mark.parametrize(
     "value",
-    ["Line one\nLine two", "trailing\n", "Line one\rLine two", "trailing\r", "tab\tsep", "del\x7fchar"],
+    # The trailing cases keep a space: on Windows Python quotes only args with a space or tab, and Git Bash drops
+    # an unquoted trailing CR/LF.
+    ["Line one\nLine two", "ends in newline\n", "Line one\rLine two", "ends in cr\r", "tab\tsep", "del\x7fchar"],
     ids=["newline", "trailing-newline", "carriage-return", "trailing-cr", "tab", "del"],
 )
 @pytest.mark.parametrize("option", ["--author", "--email", "--description", "--repository-url"])
