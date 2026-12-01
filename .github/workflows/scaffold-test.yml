@@ -64,3 +64,8 @@ jobs:
         working-directory: /tmp/scaffold
         run: tox
         timeout-minutes: 3
+
+      - name: Check the scaffold for template placeholders
+        working-directory: /tmp/scaffold
+        run: tox -e placeholders
+        timeout-minutes: 1

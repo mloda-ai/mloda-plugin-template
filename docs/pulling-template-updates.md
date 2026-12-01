@@ -106,7 +106,9 @@ Check that nothing reintroduced the template's placeholder strings:
 git grep -n placeholder -- . ':!docs/'
 ```
 
-CI enforces this for `pyproject.toml` alone, through a separate `tox -e
-placeholders` environment that the default `tox` gate does not run. A
-hand-resolved conflict can leave `placeholder` anywhere else, so run the grep
-yourself.
+CI enforces this for `pyproject.toml`, and for a `repositoryUrl` in
+`.releaserc.yaml` that still names the template repository, through a separate
+`tox -e placeholders` environment that the default `tox` gate does not run. A
+plugin that never set `repositoryUrl` starts failing that check once it pulls
+this rule; set it to the plugin's own repository. A hand-resolved conflict can
+leave `placeholder` anywhere else, so run the grep yourself.
