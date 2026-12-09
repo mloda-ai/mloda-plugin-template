@@ -282,7 +282,7 @@ Next steps:
        uv venv && source .venv/bin/activate && uv sync --all-extras && tox
        tox -e placeholders
   2. Add your plugin's domain terms to keywords in pyproject.toml and describe the plugin in README.md.
-  3. Update the contacts in SECURITY.md and CODE_OF_CONDUCT.md.
+  3. Update the contacts in SECURITY.md and CODE_OF_CONDUCT.md, and the response goals in SECURITY.md.
   4. Configure the repository on GitHub: see docs/github-repository-settings.md.
 EOF
 

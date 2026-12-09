@@ -66,7 +66,7 @@ This is also enforced in CI: the `test.yml` workflow fails on scaffolded plugins
 These baseline files apply to your plugin out of the box and can be edited to match your conventions:
 
 - `AGENTS.md` and `CLAUDE.md`: toolchain and project practices for the same `tox`/ruff/mypy/bandit pipeline you inherit. Tune the bullets if you change the toolchain.
-- `CODE_OF_CONDUCT.md` and `SECURITY.md`: short, plain-English baselines. Update their contacts (`conduct@mloda.ai`, `security@mloda.ai`) to your own addresses.
+- `CODE_OF_CONDUCT.md` and `SECURITY.md`: plain-English baselines. Update their contacts (`conduct@mloda.ai`, `security@mloda.ai`) to your own addresses, and set `SECURITY.md`'s response goals to ones you can meet.
 - `.github/ISSUE_TEMPLATE/issue.yml`: unified issue form, with its example file paths already pointing at your renamed package.
 - `README.md`: describe your plugin here.
 <!-- template-only:end -->
