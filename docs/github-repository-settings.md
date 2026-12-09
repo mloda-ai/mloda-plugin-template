@@ -88,7 +88,7 @@ If you also want to *require* review (not just assign), add a `CODEOWNERS` file 
 
 ## Private vulnerability reporting
 
-`SECURITY.md` names GitHub Private Vulnerability Reporting as the preferred channel and handles reports in private security advisories. It is not copied from the template, so enable it under **Settings > Code security > Private vulnerability reporting**.
+`SECURITY.md` names GitHub Private Vulnerability Reporting as the preferred channel and handles reports in private security advisories. It is not copied from the template, so [enable it](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository) on your repository. GitHub offers it for public repositories only: a private repository should replace that channel and the "Advisories and CVEs" section in `SECURITY.md` with its own private process.
 
 ## Checklist
 
@@ -97,4 +97,4 @@ If you also want to *require* review (not just assign), add a `CODEOWNERS` file 
 - [ ] Branch protection on `main` with required status checks listed above
 - [ ] Bypass configured for the release identity, or "Require pull request" left off
 - [ ] `assignees:` set in `.github/dependabot.yml` (and optionally `CODEOWNERS`)
-- [ ] Private vulnerability reporting enabled
+- [ ] Private vulnerability reporting enabled (public repositories)

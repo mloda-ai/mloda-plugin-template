@@ -94,7 +94,7 @@ In scope:
 
 Out of scope:
 
-- Other plugins. Installing or importing a plugin trusts it with your process,
+- Plugins from outside this repository. Installing or importing a plugin trusts it with your process,
   like any Python package.
 - Attacks that require control of your Python environment, your
   configuration, or the code that calls the plugin.

@@ -132,7 +132,7 @@ backend's subpackage to its `exclude`.
 - **[mloda](https://github.com/mloda-ai/mloda)**: core framework reference.
 - **[Claude Code skills](https://github.com/mloda-ai/mloda-registry/tree/main/.claude/skills/)**: pattern guidance and best practices for AI-assisted plugin development.
 - **[docs/github-workflows.md](docs/github-workflows.md)**: CI/CD setup, required secrets, and Trusted Publishing to TestPyPI and PyPI for the included workflows.
-- **[docs/github-repository-settings.md](docs/github-repository-settings.md)**: repository-side settings (secrets, publishing environments, branch protection, required checks, dependabot reviewer) you should configure after scaffolding.
+- **[docs/github-repository-settings.md](docs/github-repository-settings.md)**: repository-side settings (secrets, publishing environments, branch protection, required checks, dependabot reviewer, private vulnerability reporting) you should configure after scaffolding.
 - **[docs/pulling-template-updates.md](docs/pulling-template-updates.md)**: how to pull a later template fix into an already-scaffolded repo, and how to resolve the conflicts scaffolding causes.
 <!-- template-only:start -->
 

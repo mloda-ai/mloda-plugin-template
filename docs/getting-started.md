@@ -47,7 +47,7 @@ Regardless of which option you chose, follow the setup steps in the [README](../
 2. Run `./bin/customize.sh <your-package-name>` with `--dist-name`, `--author`, `--email`, `--description` and `--repository-url` (full command and name rules in the README); fields you omit keep template values you must edit by hand. The run also removes the template-only files (this guide included) and docs sections. Then add your domain terms to `keywords` in `pyproject.toml`
 3. Verify with `uv venv && source .venv/bin/activate && uv sync --all-extras && tox`, then `tox -e placeholders`
 4. Keep `CODE_OF_CONDUCT.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`, and `.github/ISSUE_TEMPLATE/` as inherited baselines; update the contact emails and the response goals in `SECURITY.md`, and tune the toolchain bullets if you want
-5. Configure repository settings on GitHub: see [github-repository-settings.md](github-repository-settings.md) for the secrets, branch protection, required checks, and dependabot reviewer that the inherited workflows expect
+5. Configure repository settings on GitHub: see [github-repository-settings.md](github-repository-settings.md) for the secrets, branch protection, required checks, dependabot reviewer, and private vulnerability reporting that the inherited workflows expect
 
 ## Plugin discovery
 
