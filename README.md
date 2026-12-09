@@ -66,7 +66,7 @@ This is also enforced in CI: the `test.yml` workflow fails on scaffolded plugins
 These baseline files apply to your plugin out of the box and can be edited to match your conventions:
 
 - `AGENTS.md` and `CLAUDE.md`: toolchain and project practices for the same `tox`/ruff/mypy/bandit pipeline you inherit. Tune the bullets if you change the toolchain.
-- `CODE_OF_CONDUCT.md` and `SECURITY.md`: short, plain-English baselines. Update their contacts (`conduct@mloda.ai`, `security@mloda.ai`) to your own addresses.
+- `CODE_OF_CONDUCT.md` and `SECURITY.md`: plain-English baselines. Update their contacts (`conduct@mloda.ai`, `security@mloda.ai`) to your own addresses, and set `SECURITY.md`'s response goals to ones you can meet.
 - `.github/ISSUE_TEMPLATE/issue.yml`: unified issue form, with its example file paths already pointing at your renamed package.
 - `README.md`: describe your plugin here.
 <!-- template-only:end -->
@@ -132,7 +132,7 @@ backend's subpackage to its `exclude`.
 - **[mloda](https://github.com/mloda-ai/mloda)**: core framework reference.
 - **[Claude Code skills](https://github.com/mloda-ai/mloda-registry/tree/main/.claude/skills/)**: pattern guidance and best practices for AI-assisted plugin development.
 - **[docs/github-workflows.md](docs/github-workflows.md)**: CI/CD setup, required secrets, and Trusted Publishing to TestPyPI and PyPI for the included workflows.
-- **[docs/github-repository-settings.md](docs/github-repository-settings.md)**: repository-side settings (secrets, publishing environments, branch protection, required checks, dependabot reviewer) you should configure after scaffolding.
+- **[docs/github-repository-settings.md](docs/github-repository-settings.md)**: repository-side settings (secrets, publishing environments, branch protection, required checks, dependabot reviewer, private vulnerability reporting) you should configure after scaffolding.
 - **[docs/pulling-template-updates.md](docs/pulling-template-updates.md)**: how to pull a later template fix into an already-scaffolded repo, and how to resolve the conflicts scaffolding causes.
 <!-- template-only:start -->
 

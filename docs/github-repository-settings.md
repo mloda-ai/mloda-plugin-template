@@ -86,6 +86,10 @@ Assignees must have write access to the repository. See the [GitHub documentatio
 
 If you also want to *require* review (not just assign), add a `CODEOWNERS` file under `.github/` listing the same user or team, and enable **Require review from Code Owners** in the branch ruleset. CODEOWNERS covers human PRs too, so it is the broader option.
 
+## Private vulnerability reporting
+
+`SECURITY.md` names GitHub Private Vulnerability Reporting as the preferred channel and handles reports in private security advisories. It is not copied from the template, so [enable it](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository) on your repository. GitHub offers it for public repositories only: a private repository should replace that channel and the "Advisories and CVEs" section in `SECURITY.md` with its own private process.
+
 ## Checklist
 
 - [ ] `SEMANTIC_RELEASE_TOKEN` added under repository secrets
@@ -93,3 +97,4 @@ If you also want to *require* review (not just assign), add a `CODEOWNERS` file 
 - [ ] Branch protection on `main` with required status checks listed above
 - [ ] Bypass configured for the release identity, or "Require pull request" left off
 - [ ] `assignees:` set in `.github/dependabot.yml` (and optionally `CODEOWNERS`)
+- [ ] Private vulnerability reporting enabled (public repositories)
